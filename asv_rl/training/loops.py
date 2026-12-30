@@ -15,6 +15,7 @@ from tf_agents.environments import tf_py_environment, wrappers
 from tf_agents.policies import random_tf_policy
 from tf_agents.replay_buffers import tf_uniform_replay_buffer
 from tf_agents.trajectories import trajectory
+from tf_agents.utils import common
 
 from asv_rl.envs.ship_env import TRAIN, ShipEnv
 from asv_rl.training.artifacts import RunArtifacts
@@ -31,10 +32,11 @@ def build_training_env(config):
     return tf_py_environment.TFPyEnvironment(env)
 
 
-def collect_episode(tf_env, policy, buffer, explore=None, episode=0, on_step=None) -> float:
+def collect_episode(tf_env, act, buffer, explore=None, episode=0, on_step=None) -> float:
     """Run one episode, push every transition into ``buffer``, return its return.
 
     Args:
+        act: ``time_step -> action_step``, normally a policy's ``action`` method.
         explore: Optional ``(action_step, episode) -> action_step`` hook that
             injects exploration noise.
         on_step: Optional callback invoked once per environment step, used by
@@ -44,7 +46,7 @@ def collect_episode(tf_env, policy, buffer, explore=None, episode=0, on_step=Non
     episode_return = 0.0
 
     while not np.equal(time_step.step_type, TERMINAL_STEP_TYPE):
-        action_step = policy.action(time_step)
+        action_step = act(time_step)
         if explore is not None:
             action_step = explore(action_step, episode)
 
@@ -87,7 +89,7 @@ def train_off_policy(config, spec, output_dir) -> dict:
     random_policy = random_tf_policy.RandomTFPolicy(tf_env.time_step_spec(), tf_env.action_spec())
     print(f"Warming up replay buffer with {training.warmup_episodes} random episodes...", flush=True)
     for _ in range(training.warmup_episodes):
-        collect_episode(tf_env, random_policy, replay_buffer)
+        collect_episode(tf_env, random_policy.action, replay_buffer)
 
     dataset = replay_buffer.as_dataset(
         num_parallel_calls=buffer_config.parallel_calls,
@@ -115,7 +117,7 @@ def train_off_policy(config, spec, output_dir) -> dict:
     for episode in range(training.episodes):
         episode_return = collect_episode(
             tf_env,
-            agent.policy,
+            agent.policy.action,
             replay_buffer,
             explore=explore,
             episode=episode,
@@ -144,11 +146,11 @@ def train_off_policy(config, spec, output_dir) -> dict:
 
     artifacts.save_final_policy(agent)
     artifacts.save_history(returns, losses, training.metric_window)
-    artifacts.save_curves(returns, losses, training.metric_window)
     metrics = artifacts.save_metrics(
         returns, losses, training.metric_window,
         extra={"wall_clock_minutes": round((time.time() - started_at) / 60, 2)},
     )
+    artifacts.save_curves(returns, losses, training.metric_window)
     return metrics
 
 
@@ -156,14 +158,21 @@ def train_on_policy(config, spec, output_dir) -> dict:
     """Iteration-based training loop used by PPO.
 
     Each iteration collects a fresh batch of episodes with the current policy,
-    performs one ``agent.train`` call over that batch (which internally runs
-    ``agent.epochs`` passes), and then discards the batch.
+    performs ``updates_per_iteration`` ``agent.train`` calls over that batch (each
+    of which runs ``agent.epochs`` passes), and then discards the batch.
     """
     training = config.training
 
     tf_env = build_training_env(config)
     train_step_counter = tf.Variable(0)
     agent = spec.build_agent(tf_env, config.agent, train_step_counter)
+
+    # Every iteration has a different number of steps. Run eagerly, TF-Agents
+    # builds and keeps new graphs for each batch size, about 40 MB or more per
+    # iteration; one compiled function with a flexible size keeps memory flat.
+    train = common.function(agent.train)
+    # The same holds for choosing an action: run eagerly, each call keeps memory.
+    act = common.function(agent.collect_policy.action)
 
     replay_buffer = tf_uniform_replay_buffer.TFUniformReplayBuffer(
         data_spec=agent.collect_data_spec,
@@ -180,12 +189,13 @@ def train_on_policy(config, spec, output_dir) -> dict:
         batch_returns = []
 
         for _ in range(training.episodes_per_iteration):
-            episode_return = collect_episode(tf_env, agent.collect_policy, replay_buffer)
+            episode_return = collect_episode(tf_env, act, replay_buffer)
             batch_returns.append(episode_return)
             episode_returns.append(episode_return)
 
         experience = replay_buffer.gather_all()
-        loss = float(agent.train(experience).loss)
+        for _ in range(training.updates_per_iteration):
+            loss = float(train(experience).loss)
         losses.append(loss)
         iteration_returns.append(float(np.mean(batch_returns)))
 
@@ -205,7 +215,6 @@ def train_on_policy(config, spec, output_dir) -> dict:
 
     artifacts.save_final_policy(agent)
     artifacts.save_history(iteration_returns, losses, training.metric_window)
-    artifacts.save_curves(iteration_returns, losses, training.metric_window)
     metrics = artifacts.save_metrics(
         iteration_returns, losses, training.metric_window,
         extra={
@@ -214,4 +223,5 @@ def train_on_policy(config, spec, output_dir) -> dict:
             "wall_clock_minutes": round((time.time() - started_at) / 60, 2),
         },
     )
+    artifacts.save_curves(iteration_returns, losses, training.metric_window)
     return metrics

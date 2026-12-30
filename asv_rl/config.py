@@ -130,7 +130,7 @@ class ActionSpaceConfig:
     """Rudder command space.
 
     ``discrete`` exposes the fixed rudder angles in ``rudder_angles_deg`` as a
-    categorical action (used by the DQN variants); ``continuous`` exposes a
+    categorical action (DQN, and optionally PPO); ``continuous`` exposes a
     single bounded rudder angle in +/- ``max_rudder_deg`` (DDPG and PPO).
     """
 
@@ -217,6 +217,8 @@ class OnPolicyTrainingConfig:
 
     iterations: int = 100
     episodes_per_iteration: int = 50
+    #: ``agent.train`` calls on each batch, each running the agent's ``epochs`` passes.
+    updates_per_iteration: int = 1
     checkpoint_every: int = 5
     checkpoint_after: int = 50
     metric_window: int = 1

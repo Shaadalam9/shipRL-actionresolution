@@ -114,5 +114,11 @@ class RunArtifacts:
             if not len(values):
                 continue
             fig = training_curve_figure(values, y_title)
-            written.extend(save_figure(fig, self.plots_dir / stem))
+            try:
+                written.extend(save_figure(fig, self.plots_dir / stem))
+            except RuntimeError as exc:
+                # Static export needs a working Chrome. A finished run must not
+                # fail over an image; the curve data is in training_history.json.
+                print(f"  note: {stem} written as HTML only ({str(exc).splitlines()[0][:160]})", flush=True)
+                written.extend(save_figure(fig, self.plots_dir / stem, formats=("html",)))
         return written

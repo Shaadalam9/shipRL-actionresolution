@@ -77,6 +77,7 @@ def paper_panel(values, y_title):
         xaxis=dict(tickfont=dict(size=18)),
         yaxis=dict(tickfont=dict(size=18), title=dict(font=dict(size=20))),
         legend=dict(font=dict(size=18)),
+        paper_bgcolor="white", plot_bgcolor="white",
         margin=dict(l=80, r=10, t=50, b=50),
     )
     return fig

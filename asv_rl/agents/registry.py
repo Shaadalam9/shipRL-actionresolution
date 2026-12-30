@@ -33,7 +33,7 @@ class AlgorithmSpec:
     build_agent: Callable[..., Any]
     trainer: str
     make_explorer: Callable[..., Any] | None = None
-    action_space_type: str = "continuous"
+    action_space_types: tuple[str, ...] = ("continuous",)
     description: str = ""
 
 
@@ -50,7 +50,7 @@ def _specs() -> dict[str, AlgorithmSpec]:
             build_agent=dqn.build_agent,
             make_explorer=dqn.make_explorer,
             trainer=OFF_POLICY,
-            action_space_type="discrete",
+            action_space_types=("discrete",),
             description="Deep Q-Network over a fixed set of rudder angles",
         ),
         "ddpg": AlgorithmSpec(
@@ -60,7 +60,7 @@ def _specs() -> dict[str, AlgorithmSpec]:
             build_agent=ddpg.build_agent,
             make_explorer=ddpg.make_explorer,
             trainer=OFF_POLICY,
-            action_space_type="continuous",
+            action_space_types=("continuous",),
             description="Deep Deterministic Policy Gradient with a continuous rudder",
         ),
         "ppo": AlgorithmSpec(
@@ -70,7 +70,7 @@ def _specs() -> dict[str, AlgorithmSpec]:
             build_agent=ppo.build_agent,
             make_explorer=None,
             trainer=ON_POLICY,
-            action_space_type="continuous",
+            action_space_types=("continuous", "discrete"),
             description="Proximal Policy Optimization with a clipped surrogate objective",
         ),
     }
@@ -105,9 +105,9 @@ def load_config(path, overrides=()) -> tuple[ExperimentConfig, AlgorithmSpec]:
     spec = get_spec(raw["algorithm"])
     environment = build(EnvironmentConfig, raw["environment"], "environment")
 
-    if environment.action_space.type != spec.action_space_type:
+    if environment.action_space.type not in spec.action_space_types:
         raise ConfigError(
-            f"algorithm {spec.name!r} needs a {spec.action_space_type} action space, "
+            f"algorithm {spec.name!r} needs a {' or '.join(spec.action_space_types)} action space, "
             f"but environment.action_space.type is {environment.action_space.type!r}"
         )
 

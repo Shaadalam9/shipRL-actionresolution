@@ -41,6 +41,7 @@ class RolloutResult:
 
     @property
     def completed(self) -> bool:
+        """Every waypoint was reached; the start counts in the total but not as reached."""
         return self.waypoints_reached == self.waypoints_total - 1
 
 
@@ -90,7 +91,7 @@ def run_rollout(
         policy=str(policy_dir),
         cross_track_rmse=env.cross_track_rmse(),
         mean_absolute_rudder_deg=float(np.degrees(env.mean_absolute_rudder())),
-        waypoints_reached=env.wp_counter,
+        waypoints_reached=env.waypoints_reached,
         waypoints_total=path.num_waypoints,
         steps=steps,
     )

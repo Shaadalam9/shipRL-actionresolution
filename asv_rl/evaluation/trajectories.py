@@ -149,6 +149,50 @@ def star():
     )
 
 
+def circle(direction: str = "starboard", radius: float = 6.0, npoints: int = 8):
+    """A tight circle marked by seven waypoints: a sustained turn."""
+    sign = 1 if direction == "starboard" else -1
+    theta = np.linspace(0, sign * 2 * np.pi, num=npoints, endpoint=True)
+    theta_ref = np.linspace(0, sign * 2 * np.pi, num=1000)
+    return ReferencePath(
+        name=f"circle_{direction}",
+        x_waypoints=radius * np.cos(theta),
+        y_waypoints=radius * np.sin(theta),
+        initial_heading=sign * np.pi / 2,
+        x_reference=radius * np.cos(theta_ref),
+        y_reference=radius * np.sin(theta_ref),
+    )
+
+
+#: Corner of the model-scale square nearest the start, and the side of the
+#: square, in ship lengths. Read off the figures of the model tests in
+#: docs/figures/gallery/experiment, to about 0.03 L. The side is 42.6 m for the
+#: 1:75.5 model (3.05 m long).
+SQUARE_CORNER = (-2.72, -13.26)
+SQUARE_SIDE = 13.98
+
+
+def square():
+    """The model test course: an approach leg, a square, and the leg back.
+
+    The original runs switched waypoints about 3 ship lengths before each
+    corner (the cross-track error in their figures jumps by 2.6 to 3.0 L), so
+    pass ``--arrival-radius 3`` to compare with them.
+    """
+    x0, y0 = SQUARE_CORNER
+    x1, y1 = x0 - SQUARE_SIDE, y0 - SQUARE_SIDE
+    x_wp = np.array([0.0, x0, x0, x1, x1, x0, 0.0])
+    y_wp = np.array([0.0, y0, y1, y1, y0, y0, 0.0])
+    return ReferencePath(
+        name="square",
+        x_waypoints=x_wp,
+        y_waypoints=y_wp,
+        initial_heading=float(np.arctan2(y0, x0)),
+        x_reference=x_wp,
+        y_reference=y_wp,
+    )
+
+
 def figure_eight(start: str = "bottom", circle_radius: float = 9.0, npoints: int = 15):
     """A figure of eight: two circles of opposite turning direction."""
     upper = npoints - npoints // 2
@@ -238,6 +282,8 @@ TRAJECTORIES = {
     "straight": straight,
     "sine_wave": sine_wave,
     "star": star,
+    "circle": circle,
+    "square": square,
     "figure_eight": figure_eight,
     "single_waypoint": single_waypoint,
     "quadrant_1": quadrant_1,
@@ -249,7 +295,7 @@ TRAJECTORIES = {
 #: Calm water paths of the paper (Table II) that this module can build.
 PAPER_CALM_PATHS = [
     "quadrant_1", "quadrant_2", "quadrant_3", "quadrant_4",
-    "cardioid", "astroid", "sine_wave", "star",
+    "cardioid", "astroid", "sine_wave", "star", "circle",
 ]
 
 

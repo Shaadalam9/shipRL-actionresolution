@@ -1,0 +1,13 @@
+{
+  "algorithm": "ppo",
+  "run_name": "seed_10",
+  "seed": 10,
+  "episodes": 5000,
+  "final_return_mean": -20.965832014738115,
+  "final_return_std": 0.0,
+  "best_return": -13.0416315015289,
+  "final_loss": 0.03176480159163475,
+  "metric_window": 1,
+  "iterations": 100,
+  "wall_clock_minutes": 15.68
+}

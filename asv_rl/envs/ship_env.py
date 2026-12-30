@@ -108,7 +108,10 @@ class ShipEnv(py_environment.PyEnvironment):
 
         self.episode_ended = False
         self.counter = 0
+        #: Index of the waypoint being steered to; the start is waypoint 0.
         self.wp_counter = 1
+        #: Waypoints actually reached, not counting the start.
+        self.waypoints_reached = 0
         self.x_goal = 0.0
         self.y_goal = 0.0
         self.distance = 0.0
@@ -256,6 +259,7 @@ class ShipEnv(py_environment.PyEnvironment):
         # Waypoint reached
         if abs(distance) <= self.config.arrival_radius:
             if recording:
+                self.waypoints_reached += 1
                 if self.verbose:
                     print(f"Waypoint {self.wp_counter} reached")
                 if self.wp_counter == self.nwp - 1:
@@ -281,6 +285,7 @@ class ShipEnv(py_environment.PyEnvironment):
         self._reset_trajectories()
         self.episode_ended = False
         self.wp_counter = 1
+        self.waypoints_reached = 0
 
         if self.mode == TRAIN:
             self.state = [self.config.initial_surge, 0, 0, 0, 0, 0, 0]

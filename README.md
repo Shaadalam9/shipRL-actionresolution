@@ -148,6 +148,29 @@ Output goes to `analysis/`, which is not committed — regenerate it with the
 command above. Add `--embed-plotlyjs` to make the HTML figures self-contained
 (a few MB each), which the htmlpreview links in this README need.
 
+### Matched comparison of rudder command sets
+
+DQN and PPO differ in more than their rudder commands. To isolate the command
+set, PPO was trained with three fixed angles (`configs/ppo_3_action.yaml`), five
+fixed angles (`configs/ppo_5_action.yaml`), and a continuous angle
+(`configs/ppo_continuous.yaml`). All other settings are the same, and each
+variant has ten training runs with different seeds in `models/ppo_*/seed_*`.
+Seeds 6 to 10 were added after the results of seeds 1 to 5 were known.
+
+```bash
+# After episode 3000 (the main result), then at the end of training
+uv run scripts/compare_seeds.py --checkpoint ep_60
+uv run scripts/compare_seeds.py --checkpoint final
+```
+
+Each command prints every table, with means, standard deviations, permutation
+tests, and failed runs, and writes the figures and every simulated case to
+`analysis/compare_seeds/`. To train the runs again (`SEEDS` defaults to 1 to 5):
+
+```bash
+SEEDS="1 2 3 4 5 6 7 8 9 10" scripts/train_seeds.sh retrained
+```
+
 ## Reproducing the paper
 
 The released policies are the evaluated checkpoints of the paper. The default
@@ -161,8 +184,10 @@ uv run scripts/analyze.py
 The four single-destination rows of Table II (`quadrant_1` to `quadrant_4`)
 are reproduced exactly. The cardioid, astroid, sine, and star rows, the
 tightening spiral, and the wind and wave cases are not yet reproduced by the
-current path definitions, and the circle and the model-scale square path are
-not yet defined here.
+current path definitions. The circle and the model-scale square path were
+rebuilt from the figures of the study, so they come close to the reported
+values but do not match them exactly. The square was run with a larger arrival
+radius: use `--trajectory square --arrival-radius 3`.
 
 The eight wind and wave cases of Table III map to these flags (directions in
 degrees, wind speed relative to ship speed):
@@ -443,6 +468,8 @@ models/<experiment>/<run>/ trained policies, each with its own config
 scripts/train.py           training entry point
 scripts/evaluate.py        evaluate one policy
 scripts/analyze.py         compare the policies listed in `config`
+scripts/compare_seeds.py   compare the matched PPO variants over all seeds
+scripts/train_seeds.sh     train the matched PPO variants, several seeds each
 scripts/paper_figures.py   draw Fig. 1 of the paper and the README summary figures
 docs/figures/              README figures, incl. Figs. 1 and 2 of the paper (PNG + HTML)
 asv_rl/settings.py         project-wide settings read from `config`
@@ -534,7 +561,7 @@ way to confirm a sweep is doing what you think.
 
 ## Evaluating one policy
 
-Thirteen reference paths are available; `uv run scripts/evaluate.py
+Fifteen reference paths are available; `uv run scripts/evaluate.py
 --list-trajectories` prints them. Without `--trajectory`, the paper's calm water
 paths are run. Each rollout reports cross-track RMSE, mean absolute rudder angle
 (a proxy for actuator wear), and whether the path was completed. As in
