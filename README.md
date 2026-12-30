@@ -653,18 +653,6 @@ checkpoint step for step:
   `verbose=True` to `ShipEnv` to restore it; the training loop prints a
   windowed average instead.
 
-## Getting help
-
-Email R S Sanjeev Kumar (`sanjeevrs2000@gmail.com`), Md. Shadab Alam
-(`shaadalam.5u@gmail.com`), or the supervisor Abhilash Somayajula
-(`abhilash@iitm.ac.in`). Pull requests are welcome.
-
-## Maintainers
-
-Maintained by the Marine Autonomous Vessels (MAV) Laboratory in the Department
-of Ocean Engineering at IIT Madras. Originally undertaken by Rohit Deraj,
-R S Sanjeev Kumar, and Md. Shadab Alam, supervised by Abhilash Somayajula.
-
 ## License
 
 [MIT](LICENSE).

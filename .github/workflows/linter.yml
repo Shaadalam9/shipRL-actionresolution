@@ -63,7 +63,7 @@ jobs:
           ##########################
           # Optional filtering (applies to most tools, but NOT all)
           ##########################
-          FILTER_REGEX_EXCLUDE: (README\.md|figures/.*)
+          FILTER_REGEX_EXCLUDE: (README\.md|figures/.*|models/.*)
 
           ############################################################
           # IMPORTANT: Allow-list mode

@@ -6,6 +6,7 @@
     "**/node_modules/**",
     "**/analysis/**",
     "**/models/**",
+    "**/docs/figures/**",
     "**/uv.lock"
   ]
 }
